@@ -28,7 +28,5 @@ func match(number string, pattern *regexp.Regexp, allowPrefixMatch bool) bool {
 	if len(ind) == 0 || ind[0] != 0 {
 		return false
 	}
-	patP := `^(?:` + pattern.String() + `)$` // Strictly match
-	pat := regexcache.For(patP)
-	return pat.MatchString(number) || allowPrefixMatch
+	return regexcache.ForFullMatch(pattern.String()).MatchString(number) || allowPrefixMatch
 }
