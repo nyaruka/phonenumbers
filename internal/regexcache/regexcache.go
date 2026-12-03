@@ -41,3 +41,30 @@ func For(pattern string) *regexp.Regexp {
 	}
 	return regex
 }
+
+// anchoredKey identifies a pattern wrapped as "^(?:" + pattern + suffix.
+// Looking it up does not build the wrapped string, so a cache hit does not
+// allocate even for the multi-kilobyte national number patterns.
+type anchoredKey struct {
+	pattern string
+	suffix  string
+}
+
+var anchored sync.Map // anchoredKey -> *regexp.Regexp
+
+func forAnchored(pattern, suffix string) *regexp.Regexp {
+	key := anchoredKey{pattern, suffix}
+	if regex, ok := anchored.Load(key); ok {
+		return regex.(*regexp.Regexp)
+	}
+	regex, _ := anchored.LoadOrStore(key, regexp.MustCompile("^(?:"+pattern+suffix))
+	return regex.(*regexp.Regexp)
+}
+
+// ForFullMatch returns the cached regex for "^(?:" + pattern + ")$", which
+// matches a whole string against pattern.
+func ForFullMatch(pattern string) *regexp.Regexp { return forAnchored(pattern, ")$") }
+
+// ForPrefixMatch returns the cached regex for "^(?:" + pattern + ")", which
+// matches pattern at the start of a string.
+func ForPrefixMatch(pattern string) *regexp.Regexp { return forAnchored(pattern, ")") }

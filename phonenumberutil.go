@@ -1550,8 +1550,7 @@ func chooseFormattingPatternForNumber(
 		leadingDigitsPattern := numFormat.GetLeadingDigitsPattern()
 		size := len(leadingDigitsPattern)
 
-		patP := `^(?:` + numFormat.GetPattern() + `)$` // Strictly match
-		m := regexcache.For(patP)
+		m := regexcache.ForFullMatch(numFormat.GetPattern())
 
 		if size == 0 {
 			mat := m.FindString(nationalNumber)
@@ -1918,17 +1917,13 @@ func isNumberPossibleForDesc(nationalNumber string, numberDesc *PhoneNumberDesc)
 			return false
 		}
 	}
-	possiblePattern := "^(?:" + numberDesc.GetNationalNumberPattern() + ")$" // Strictly match
-	pat := regexcache.For(possiblePattern)
-	return pat.MatchString(nationalNumber)
+	return regexcache.ForFullMatch(numberDesc.GetNationalNumberPattern()).MatchString(nationalNumber)
 }
 
 func isNumberMatchingDesc(nationalNumber string, numberDesc *PhoneNumberDesc) bool {
-	patP := "^(?:" + numberDesc.GetNationalNumberPattern() + ")$" // Strictly match
-	pat := regexcache.For(patP)
-	return isNumberPossibleForDesc(nationalNumber, numberDesc) &&
-		pat.MatchString(nationalNumber)
-
+	// isNumberPossibleForDesc already checks the lengths and matches the
+	// whole national number pattern.
+	return isNumberPossibleForDesc(nationalNumber, numberDesc)
 }
 
 // Tests whether a phone number matches a valid pattern. Note this doesn't
@@ -1988,8 +1983,8 @@ func getRegionCodeForNumberFromRegionList(
 		// region codes come from the country calling code map.
 		var metadata *PhoneMetadata = getMetadataForRegion(regionCode)
 		if len(metadata.GetLeadingDigits()) > 0 {
-			patP := "^(?:" + metadata.GetLeadingDigits() + ")" // Non capturing grouping to support OR'ed alternatives (e.g. 555|1[78]|2)
-			pat := regexcache.For(patP)
+			// Non capturing grouping to support OR'ed alternatives (e.g. 555|1[78]|2)
+			pat := regexcache.ForPrefixMatch(metadata.GetLeadingDigits())
 			if pat.MatchString(nationalNumber) {
 				return regionCode
 			}
@@ -2446,8 +2441,7 @@ func maybeExtractCountryCode(
 				potentialNationalNumber = stringbuilder.NewString(
 					normalizedNumber[len(defaultCountryCodeString):])
 				generalDesc        = defaultRegionMetadata.GetGeneralDesc()
-				patP               = `^(?:` + generalDesc.GetNationalNumberPattern() + `)$` // Strictly match
-				validNumberPattern = regexcache.For(patP)
+				validNumberPattern = regexcache.ForFullMatch(generalDesc.GetNationalNumberPattern())
 			)
 			maybeStripNationalPrefixAndCarrierCode(
 				potentialNationalNumber,
