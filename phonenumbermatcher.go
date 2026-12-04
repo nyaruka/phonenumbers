@@ -141,6 +141,15 @@ type phoneNumberMatcher struct {
 	state       matcherState
 	lastMatch   *PhoneNumberMatch
 	searchIndex int
+
+	// candidates caches the region-independent candidate scan by search index; matchers over one text may share it.
+	candidates map[int]scanResult
+}
+
+// scanResult is the trimmed candidate found from a search index; start is -1 when there is none.
+type scanResult struct {
+	start, end int
+	skip       bool
 }
 
 // newPhoneNumberMatcher creates a matcher over text. country is the region to
@@ -163,24 +172,39 @@ func newPhoneNumberMatcher(text, country string, leniency Leniency, maxTries int
 // phone number, returning the match or nil if none was found.
 func (m *phoneNumberMatcher) find(index int) *PhoneNumberMatch {
 	for m.maxTries > 0 {
-		loc := phoneNumberMatcherPattern.FindStringIndex(m.text[index:])
-		if loc == nil {
+		c, ok := m.candidates[index]
+		if !ok {
+			c = m.scan(index)
+			if m.candidates != nil {
+				m.candidates[index] = c
+			}
+		}
+		if c.start < 0 {
 			break
 		}
-		start := index + loc[0]
-		candidate := m.text[start : index+loc[1]]
-
-		// Check for extra numbers at the end.
-		candidate = trimAfterFirstMatch(secondNumberStartPattern, candidate)
-
-		if match := m.extractMatch(candidate, start); match != nil {
-			return match
+		start, candidate := c.start, m.text[c.start:c.end]
+		if !c.skip {
+			if match := m.extractMatch(candidate, start); match != nil {
+				return match
+			}
 		}
 
 		index = start + len(candidate)
 		m.maxTries--
 	}
 	return nil
+}
+
+// scan finds the next candidate at or after index and whether it looks like a date or time-stamp.
+func (m *phoneNumberMatcher) scan(index int) scanResult {
+	loc := phoneNumberMatcherPattern.FindStringIndex(m.text[index:])
+	if loc == nil {
+		return scanResult{start: -1}
+	}
+	start := index + loc[0]
+	// Check for extra numbers at the end.
+	text := trimAfterFirstMatch(secondNumberStartPattern, m.text[start:index+loc[1]])
+	return scanResult{start: start, end: start + len(text), skip: m.skipCandidate(text, start)}
 }
 
 // trimAfterFirstMatch trims away any characters after the first match of pattern
@@ -213,19 +237,6 @@ func isInvalidPunctuationSymbol(c rune) bool {
 
 // extractMatch attempts to extract a match from a candidate substring at offset.
 func (m *phoneNumberMatcher) extractMatch(candidate string, offset int) *PhoneNumberMatch {
-	// Skip a match that is more likely to be a date.
-	if slashSeparatedDates.MatchString(candidate) {
-		return nil
-	}
-
-	// Skip potential time-stamps.
-	if timeStamps.MatchString(candidate) {
-		followingText := m.text[offset+len(candidate):]
-		if loc := timeStampsSuffix.FindStringIndex(followingText); loc != nil && loc[0] == 0 {
-			return nil
-		}
-	}
-
 	// Try to come up with a valid match given the entire candidate.
 	if match := m.parseAndVerify(candidate, offset); match != nil {
 		return match
@@ -233,6 +244,19 @@ func (m *phoneNumberMatcher) extractMatch(candidate string, offset int) *PhoneNu
 
 	// If that failed, try to find an "inner match" within this candidate.
 	return m.extractInnerMatch(candidate, offset)
+}
+
+func (m *phoneNumberMatcher) skipCandidate(candidate string, offset int) bool {
+	if slashSeparatedDates.MatchString(candidate) {
+		return true
+	}
+	if timeStamps.MatchString(candidate) {
+		followingText := m.text[offset+len(candidate):]
+		if loc := timeStampsSuffix.FindStringIndex(followingText); loc != nil && loc[0] == 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // extractInnerMatch attempts to extract a match from candidate if the whole

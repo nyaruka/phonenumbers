@@ -16,8 +16,10 @@ package phonenumbers
 //     so it is intentionally omitted.
 
 import (
+	"fmt"
 	"iter"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -860,4 +862,42 @@ func ensureTermination(t *testing.T, text, defaultCountry string, leniency Lenie
 			// Iterate over all matches; we only care that it terminates.
 		}
 	}
+}
+
+func TestFindNumbersInRegionsMatchesPerRegion(t *testing.T) {
+	text := "Call 650-253-0000 or +44 20 7031 3000, on 12/03/2021 at 09:30 call 030 123456 or (0)89 12345678 ext. 5"
+	regions := []string{"US", "GB", "DE", "FR", "IL", "IN", "CA", "BR"}
+	for _, leniency := range []Leniency{POSSIBLE, VALID} {
+		var want, got []string
+		for _, region := range regions {
+			for m := range FindNumbersWithLeniency(text, region, leniency, 65535) {
+				want = append(want, fmt.Sprint(region, m.Start(), m.RawString(), m.Number()))
+			}
+		}
+		for region, m := range FindNumbersInRegions(text, regions, leniency, 65535) {
+			got = append(got, fmt.Sprint(region, m.Start(), m.RawString(), m.Number()))
+		}
+		if len(want) == 0 || !slices.Equal(want, got) {
+			t.Errorf("leniency %v: got %v, want %v", leniency, got, want)
+		}
+	}
+}
+
+func BenchmarkFindNumbersInRegions(b *testing.B) {
+	text := strings.Repeat("Call 650-253-0000 or +44 20 7031 3000, on 12/03/2021 at 09:30 call 030 123456 or (0)89 12345678. ", 50)
+	regions := []string{"US", "GB", "DE", "FR", "IL", "IN", "CA", "BR"}
+	b.Run("per_region", func(b *testing.B) {
+		for b.Loop() {
+			for _, region := range regions {
+				for range FindNumbersWithLeniency(text, region, VALID, 65535) {
+				}
+			}
+		}
+	})
+	b.Run("in_regions", func(b *testing.B) {
+		for b.Loop() {
+			for range FindNumbersInRegions(text, regions, VALID, 65535) {
+			}
+		}
+	})
 }
