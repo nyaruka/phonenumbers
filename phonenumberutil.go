@@ -2704,6 +2704,22 @@ func FindNumbersWithLeniency(text, defaultRegion string, leniency Leniency, maxT
 	}
 }
 
+// FindNumbersInRegions yields each region's FindNumbersWithLeniency matches in turn, sharing candidate scans.
+func FindNumbersInRegions(text string, regions []string, leniency Leniency, maxTries int) iter.Seq2[string, *PhoneNumberMatch] {
+	return func(yield func(string, *PhoneNumberMatch) bool) {
+		candidates := map[int]scanResult{}
+		for _, region := range regions {
+			m := newPhoneNumberMatcher(text, region, leniency, maxTries)
+			m.candidates = candidates
+			for m.hasNext() {
+				if !yield(region, m.next()) {
+					return
+				}
+			}
+		}
+	}
+}
+
 // A helper function to set the values related to leading zeros in a
 // PhoneNumber.
 func setItalianLeadingZerosForPhoneNumber(
