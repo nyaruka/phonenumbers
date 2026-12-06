@@ -201,9 +201,12 @@ func isLatinLetter(letter rune) bool {
 		return false
 	}
 	// Upstream checks the Unicode block is one of the Latin blocks or the
-	// Combining Diacritical Marks block (U+0300..U+036F). RE2/Go has no block
-	// tables, so we use the Latin script plus that explicit range.
-	return unicode.Is(unicode.Latin, letter) || (letter >= 0x0300 && letter <= 0x036F)
+	// Combining Diacritical Marks block. Go has no block tables, so we check the
+	// block ranges directly. The Latin script isn't a match for this: it also
+	// covers fullwidth and IPA letters, and leaves out µ.
+	return letter <= 0x024F || // Basic Latin, Latin-1 Supplement, Latin Extended-A and -B
+		(letter >= 0x0300 && letter <= 0x036F) || // Combining Diacritical Marks
+		(letter >= 0x1E00 && letter <= 0x1EFF) // Latin Extended Additional
 }
 
 func isInvalidPunctuationSymbol(c rune) bool {
