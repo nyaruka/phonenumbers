@@ -2101,7 +2101,7 @@ func TestParseNonAscii(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, proto.Equal(usNumber(), got))
 	// Using a soft hyphen U+00AD.
-	got, err = Parse("1 (650) 253­-0000", regionCode.US)
+	got, err = Parse("1 (650) 253\u00ad-0000", regionCode.US)
 	assert.NoError(t, err)
 	assert.True(t, proto.Equal(usNumber(), got))
 	// The whole number, including punctuation, is here represented in full-width form.
