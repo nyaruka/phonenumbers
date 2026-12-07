@@ -32,7 +32,7 @@ var (
 	// timeStamps matches timestamps, e.g. "2012-01-02 08:00". The trailing
 	// ":\d\d" is covered by timeStampsSuffix.
 	timeStamps       = regexp.MustCompile(`[12]\d{3}[-/]?[01]\d[-/]?[0-3]\d +[0-2]\d$`)
-	timeStampsSuffix = regexp.MustCompile(`:[0-5]\d`)
+	timeStampsSuffix = regexp.MustCompile(`^:[0-5]\d`) // anchored: Java uses lookingAt
 
 	// matchingBrackets checks that brackets match: opening brackets should be
 	// closed within a phone number. Anchored for full-string (.matches()).
@@ -220,8 +220,8 @@ func (m *phoneNumberMatcher) extractMatch(candidate string, offset int) *PhoneNu
 
 	// Skip potential time-stamps.
 	if timeStamps.MatchString(candidate) {
-		followingText := m.text[offset+len(candidate):]
-		if loc := timeStampsSuffix.FindStringIndex(followingText); loc != nil && loc[0] == 0 {
+		followingStart := offset + len(candidate)
+		if timeStampsSuffix.MatchString(m.text[followingStart:]) {
 			return nil
 		}
 	}
@@ -379,7 +379,10 @@ func allNumberGroupsRemainGrouped(
 	if number.GetCountryCodeSource() != PhoneNumber_FROM_DEFAULT_COUNTRY {
 		// First skip the country code if the normalized candidate contained it.
 		countryCode := strconv.Itoa(int(number.GetCountryCode()))
-		fromIndex = strings.Index(normalizedCandidate, countryCode) + len(countryCode)
+		countryCodeIndex := strings.Index(normalizedCandidate, countryCode)
+		if countryCodeIndex >= 0 {
+			fromIndex = countryCodeIndex + len(countryCode)
+		}
 	}
 	// Check each group of consecutive digits is not broken into separate
 	// groupings in the normalizedCandidate string.

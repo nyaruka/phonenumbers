@@ -265,11 +265,6 @@ var (
 	unwantedEndChars       = "[^\\p{N}\\p{L}#]+$"
 	unwantedEndCharPattern = regexp.MustCompile(unwantedEndChars)
 
-	// We use this pattern to check if the phone number has at least three
-	// letters in it - if so, then we treat it as a number where some
-	// phone-number digits are represented by letters.
-	validAlphaPhonePattern = regexp.MustCompile("^(?:.*?[A-Za-z]){3}.*$")
-
 	// Regular expression of viable phone numbers. This is location
 	// independent. Checks we have at least three leading digits, and
 	// only valid punctuation, alpha characters and digits in the phone
@@ -500,7 +495,7 @@ func isViablePhoneNumber(number string) bool {
 //
 //   - Spurious alpha characters are stripped.
 func normalize(number string) string {
-	if validAlphaPhonePattern.MatchString(number) {
+	if hasAtLeastThreeAlphaChars(number) {
 		return normalizeHelper(number, alphaPhoneMappings, true)
 	}
 	return NormalizeDigitsOnly(number)
