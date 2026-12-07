@@ -2604,6 +2604,11 @@ func maybeStripExtension(number *stringbuilder.Builder) string {
 	// If we find a potential extension, and the number preceding this is
 	// a viable number, we assume it is an extension.
 	numStr := number.String()
+	if extnPatternCannotMatch(numStr) {
+		// extnPattern finds nothing in numStr, so the search below would
+		// return no index and this function the empty string.
+		return ""
+	}
 	ind := extnPattern.FindStringIndex(numStr)
 	if len(ind) > 0 && isViablePhoneNumber(numStr[0:ind[0]]) {
 		// The numbers are captured into groups in the regular expression.
@@ -2620,6 +2625,46 @@ func maybeStripExtension(number *stringbuilder.Builder) string {
 		}
 	}
 	return ""
+}
+
+// extnPatternCannotMatch reports whether extnPattern provably matches
+// no part of number: number is all ASCII and holds none of the bytes
+// ; , # ~ x X t T. A cheap scan of the bytes then saves the regex search,
+// which tries every position of number.
+//
+// The proof. extnPattern is "(?i)(?:" + extnPatternsForParsing + ")$",
+// so each of its matches matches one alternative of
+// extnPatternsForParsing, and each alternative holds a rune that every
+// one of its matches holds (the optional separators and suffixes aside):
+//
+//  1. rfc3966ExtnPrefix: the ';' of ";ext=".
+//  2. explicitExtLabels: each label holds an x (e?xt..., anexo), an
+//     ｘ (fullwidth x of ｅ?ｘｔｎ?), or the
+//     б of доб.
+//  3. ambiguousExtLabels: one of x ｘ # ＃ ~ ～, the t of
+//     int, or the ｔ of ｉｎｔ.
+//  4. ambiguousSeparator + digits + "#": the '#'.
+//  5. autoDiallingAndExtLabelsFound: ",," or ';'.
+//  6. "(?:,)+": a ','.
+//
+// (?i) widens a letter to its case-folding orbit (unicode.SimpleFold):
+// x to x X, t to t T, ｘ to ｘ Ｘ, ｔ to ｔ Ｔ,
+// б to б Б; the other runes above have no fold. So every
+// match of extnPattern holds one of ; , # ~ x X t T or a rune of
+// U+0080 and above (ｘ Ｘ ｔ Ｔ ＃ ～ б
+// Б), and a number without them gets no match.
+func extnPatternCannotMatch(number string) bool {
+	for i := 0; i < len(number); i++ {
+		switch number[i] {
+		case ';', ',', '#', '~', 'x', 'X', 't', 'T':
+			return false
+		}
+		if number[i] >= 0x80 {
+			// A byte of a rune of U+0080 and above.
+			return false
+		}
+	}
+	return true
 }
 
 // Checks to see that the region code used is valid, or if it is not valid,
