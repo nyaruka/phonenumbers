@@ -444,6 +444,12 @@ func TestNormaliseOtherDigits(t *testing.T) {
 	assert.Equal(t, "520", normalize("\u06F52\u06F0"), "Conversion did not correctly replace non-latin digits")
 }
 
+// testNormaliseLongNumericInputDoesNotThrow
+func TestNormaliseLongNumericInputDoesNotThrow(t *testing.T) {
+	inputNumber := "+" + strings.Repeat("1", 5000)
+	assert.Len(t, normalize(inputNumber), 5000)
+}
+
 // testNormaliseStripAlphaCharacters (PhoneNumberUtilTest.java:479-485)
 func TestNormaliseStripAlphaCharacters(t *testing.T) {
 	assert.Equal(t, "03456234", NormalizeDigitsOnly("034-56&+a#234"), "Conversion did not correctly remove alpha character")

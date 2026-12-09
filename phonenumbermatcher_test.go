@@ -99,6 +99,14 @@ func TestContainsMoreThanOneSlashInNationalNumber(t *testing.T) {
 	assert.True(t, containsMoreThanOneSlashInNationalNumber(number, "49/69/2013"))
 }
 
+func TestAllNumberGroupsRemainGroupedCountryCodeNotInCandidate(t *testing.T) {
+	useTestMetadata(t)
+	// The country code source claims the candidate began with an explicit country
+	// calling code, but its digits ("44") don't occur in the candidate text.
+	number := &PhoneNumber{CountryCode: proto.Int32(44), CountryCodeSource: ccSource(PhoneNumber_FROM_NUMBER_WITH_PLUS_SIGN)}
+	assert.True(t, allNumberGroupsRemainGrouped(number, "020 7031 3000", []string{"020", "7031", "3000"}))
+}
+
 func TestFindNationalNumber(t *testing.T) {
 	useTestMetadata(t)
 	doTestFindInContext(t, "033316005", regionCode.NZ)
@@ -757,6 +765,26 @@ func TestDoubleIteration(t *testing.T) {
 	assert.NotNil(t, m.next())
 	assert.NotNil(t, m.next())
 	assert.Nil(t, m.next())
+}
+
+func TestTimeStampsSuffixAndLargeInput(t *testing.T) {
+	useTestMetadata(t)
+	text := "2014-01-02 08:00 and 2014-01-02 08:59 Call 415-666-7777"
+	m := findMatcher(text, regionCode.US)
+	assertMatchProperties(t, m.next(), text, "415-666-7777", regionCode.US)
+	assert.False(t, m.hasNext())
+
+	// Timestamp-like candidates at the end of the input, with fewer than 3
+	// trailing chars, or with a non-matching suffix are still returned.
+	for _, text := range []string{"2012-01-02 08", "2012-01-02 08:", "2012-01-02 08:0", "2012-01-02 08:60", "2012-01-02 08 PM"} {
+		assertMatchProperties(t, findMatcher(text, regionCode.US).next(), text, "2012-01-02 08", regionCode.US)
+	}
+
+	// Many timestamp-like candidates in a large input.
+	largeText := strings.Repeat("2014-01-02 08:00, ", 20000) + "415-666-7777"
+	m = findMatcher(largeText, regionCode.US)
+	assertMatchProperties(t, m.next(), largeText, "415-666-7777", regionCode.US)
+	assert.False(t, m.hasNext())
 }
 
 // --- shared assertion helpers ------------------------------------------------
