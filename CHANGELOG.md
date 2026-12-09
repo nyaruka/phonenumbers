@@ -1,3 +1,7 @@
+## v2.1.1 (2026-12-09)
+ * Update metadata to v9.0.45
+ * Reconcile code with upstream v9.0.45
+
 ## v2.1.0 (2026-11-23)
  * Load metadata lazily on first use
  * Cache short number metadata collection so lazy loading can't see an empty one
