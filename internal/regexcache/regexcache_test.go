@@ -5,8 +5,25 @@ import (
 	"testing"
 )
 
+// forget removes patterns from the package-level cache now and when the test
+// ends, so a test that checks a pattern is not cached yet passes on every run,
+// not only the first one in the process (as with go test -count=2).
+func forget(t *testing.T, patterns ...string) {
+	t.Helper()
+	remove := func() {
+		mu.Lock()
+		for _, p := range patterns {
+			delete(cache, p)
+		}
+		mu.Unlock()
+	}
+	remove()
+	t.Cleanup(remove)
+}
+
 func TestRegexCacheWrite(t *testing.T) {
 	pattern1 := "TestRegexCacheWrite"
+	forget(t, pattern1, pattern1+".")
 	if _, found1 := read(pattern1); found1 {
 		t.Errorf("pattern |%v| is in the cache", pattern1)
 	}
@@ -26,6 +43,7 @@ func TestRegexCacheWrite(t *testing.T) {
 
 func TestRegexCacheRead(t *testing.T) {
 	pattern1 := "TestRegexCacheRead"
+	forget(t, pattern1, pattern1+".")
 	if _, found1 := read(pattern1); found1 {
 		t.Errorf("pattern |%v| is in the cache", pattern1)
 	}
