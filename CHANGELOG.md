@@ -1,3 +1,9 @@
+## v2.1.2 (2026-12-17)
+ * Look up anchored regexes without building the pattern string
+ * Make regexcache tests pass when run more than once
+ * Check Latin blocks rather than Latin script in isLatinLetter
+ * Escape soft hyphen in TestParseNonAscii
+
 ## v2.1.1 (2026-12-09)
  * Update metadata to v9.0.45
  * Reconcile code with upstream v9.0.45
