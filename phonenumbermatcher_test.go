@@ -276,6 +276,18 @@ func TestIsLatinLetter(t *testing.T) {
 	assert.False(t, isLatinLetter(' '))
 	assert.False(t, isLatinLetter('我')) // Chinese character
 	assert.False(t, isLatinLetter('の')) // Hiragana letter no
+	// Upstream goes by Unicode block, not script.
+	assert.True(t, isLatinLetter('µ'))  // Micro sign, Latin-1 Supplement block
+	assert.False(t, isLatinLetter('Ａ')) // Fullwidth A, Halfwidth and Fullwidth Forms block
+	assert.False(t, isLatinLetter('ə')) // Schwa, IPA Extensions block
+}
+
+func TestMatchesAfterFullwidthLatinLetters(t *testing.T) {
+	// Fullwidth letters aren't in a Latin block, so they don't stop a number
+	// right after them from being found.
+	text := "ＴＥＬ０３－１２３４－５６７８"
+	m := findMatcher(text, regionCode.JP)
+	assertMatchProperties(t, m.next(), text, "０３－１２３４－５６７８", regionCode.JP)
 }
 
 func TestMatchesWithSurroundingLatinChars(t *testing.T) {
