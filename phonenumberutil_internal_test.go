@@ -9,6 +9,7 @@ package phonenumbers
 
 import (
 	"reflect"
+	"regexp/syntax"
 	"strings"
 	"testing"
 	"unicode"
@@ -157,6 +158,59 @@ func newPhoneNumber(cc int, natNum uint64) *PhoneNumber {
 	p.CountryCode = proto.Int32(int32(cc))
 	p.NationalNumber = proto.Uint64(natNum)
 	return p
+}
+
+func TestExtnPatternCannotMatch(t *testing.T) {
+	re, err := syntax.Parse(extnPattern.String(), syntax.Perl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prog, err := syntax.Compile(re.Simplify())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Follow every label and separator alternative using only bytes the
+	// fast path skips. Reaching a match gives us a missed extension.
+	// One prefix per instruction suffices since the rest of the pattern
+	// is independent of the prefix (the only assertion is the final $).
+	seen := make([]bool, len(prog.Inst))
+	var visit func(uint32, string)
+	visit = func(pc uint32, prefix string) {
+		if seen[pc] {
+			return
+		}
+		seen[pc] = true
+		inst := prog.Inst[pc]
+		switch inst.Op {
+		case syntax.InstMatch:
+			t.Fatalf("extnPatternCannotMatch skips extension %q", prefix)
+		case syntax.InstAlt:
+			visit(inst.Out, prefix)
+			visit(inst.Arg, prefix)
+		case syntax.InstEmptyWidth:
+			if syntax.EmptyOp(inst.Arg) != syntax.EmptyEndText {
+				t.Fatalf("unexpected assertion in extension pattern: %v", inst)
+			}
+			fallthrough
+		case syntax.InstCapture, syntax.InstNop:
+			visit(inst.Out, prefix)
+		case syntax.InstRune1:
+			if s := string(inst.Rune[0]); extnPatternCannotMatch(s) {
+				visit(inst.Out, prefix+s)
+			}
+		case syntax.InstRune:
+			for r := rune(0); r <= unicode.MaxASCII; r++ {
+				if inst.MatchRune(r) && extnPatternCannotMatch(string(r)) {
+					visit(inst.Out, prefix+string(r))
+					break
+				}
+			}
+		default:
+			t.Fatalf("unexpected extension pattern instruction %v", inst)
+		}
+	}
+	visit(uint32(prog.Start), "")
 }
 
 func TestMaybeStripExtension(t *testing.T) {
