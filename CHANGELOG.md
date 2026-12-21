@@ -1,3 +1,6 @@
+## v2.1.3 (2026-12-21)
+ * Update metadata to libphonenumber v9.0.46
+
 ## v2.1.2 (2026-12-17)
  * Look up anchored regexes without building the pattern string
  * Make regexcache tests pass when run more than once
