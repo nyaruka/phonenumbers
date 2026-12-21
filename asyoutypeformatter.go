@@ -670,9 +670,11 @@ func (aytf *AsYouTypeFormatter) inputDigitHelper(nextChar rune) string {
 		aytf.lastMatchPosition = idx
 		return string(aytf.formattingTemplate[:aytf.lastMatchPosition+1])
 	}
-	if len(aytf.possibleFormats) == 1 {
+	if len(aytf.possibleFormats) == 1 && len(aytf.formattingTemplate) > 0 {
 		// More digits are entered than we could handle, and there are no other valid
-		// patterns to try.
+		// patterns to try. When formattingTemplate is empty (e.g. after extracting a
+		// prefix and returning early on an exact match), leave ableToFormat true so the
+		// caller can match or build a template for the remaining pattern.
 		aytf.ableToFormat = false
 	} // else, we just reset the formatting pattern.
 	aytf.currentFormattingPattern = ""

@@ -26,11 +26,11 @@ import (
 // regionCode mirrors upstream's RegionCode constants so ported tests can read
 // regionCode.US the way the Java tests read RegionCode.US.
 var regionCode = struct {
-	UN001, AD, AE, AM, AO, AR, AU, BB, BR, BS, BY, CA, CC, CN, CO, CX, DE, FR,
+	UN001, AD, AE, AM, AO, AR, AU, BB, BR, BS, BY, CA, CC, CL, CN, CO, CX, DE, FR,
 	GB, GG, IT, JP, KR, MX, NZ, PL, RE, RU, SE, SG, TA, US, UZ, YT, ZZ string
 }{
 	UN001: "001", AD: "AD", AE: "AE", AM: "AM", AO: "AO", AR: "AR", AU: "AU",
-	BB: "BB", BR: "BR", BS: "BS", BY: "BY", CA: "CA", CC: "CC", CN: "CN",
+	BB: "BB", BR: "BR", BS: "BS", BY: "BY", CA: "CA", CC: "CC", CL: "CL", CN: "CN",
 	CO: "CO", CX: "CX", DE: "DE", FR: "FR", GB: "GB", GG: "GG", IT: "IT",
 	JP: "JP", KR: "KR", MX: "MX", NZ: "NZ", PL: "PL", RE: "RE", RU: "RU",
 	SE: "SE", SG: "SG", TA: "TA", US: "US", UZ: "UZ", YT: "YT", ZZ: "ZZ",
