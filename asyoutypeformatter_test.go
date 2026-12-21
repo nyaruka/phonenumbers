@@ -1206,3 +1206,39 @@ func TestAYTFNumberPatternsBecomingInvalidShouldNotResultInDigitLoss(t *testing.
 	require.Equal(t, "+869881234", f.InputDigit('4'))
 	require.Equal(t, "+8698812345", f.InputDigit('5'))
 }
+
+func TestAYTFAndRememberPositionAfterLateIddExtraction(t *testing.T) {
+	useTestMetadata(t)
+	f := GetAsYouTypeFormatter(regionCode.CL)
+
+	// Matches CL's 11-digit domestic format before the 4-digit IDD "1230" is extracted.
+	require.Equal(t, "1", f.InputDigit('1'))
+	require.Equal(t, "12", f.InputDigit('2'))
+	require.Equal(t, "123", f.InputDigit('3'))
+	require.Equal(t, "1230", f.InputDigit('0'))
+	require.Equal(t, "1230 4", f.InputDigit('4'))
+	require.Equal(t, "1230 49", f.InputDigit('9'))
+	require.Equal(t, "1230 492", f.InputDigit('2'))
+	require.Equal(t, "1230 492 0", f.InputDigit('0'))
+	require.Equal(t, "1230 492 01", f.InputDigit('1'))
+	require.Equal(t, "1230 492 012", f.InputDigit('2'))
+	require.Equal(t, "1230 492 0123", f.InputDigit('3'))
+	// Overflows the 11-digit domestic format.
+	require.Equal(t, "123049201234", f.InputDigit('4'))
+	// Extracts IDD "1230" and DE country code "49", matching DE's single variable-length
+	// format immediately without populating formattingTemplate.
+	require.Equal(t, "1230 49 201 2345", f.InputDigitAndRememberPosition('5'))
+	require.Equal(t, 16, f.GetRememberedPosition())
+	// Subsequent digits must keep formatting enabled and preserve the adjusted remembered
+	// position.
+	require.Equal(t, "1230 49 201 23456", f.InputDigitAndRememberPosition('6'))
+	require.Equal(t, 17, f.GetRememberedPosition())
+	require.Equal(t, "1230 49 201 234567", f.InputDigit('7'))
+	require.Equal(t, 17, f.GetRememberedPosition())
+	require.Equal(t, "1230 49 201 2345678", f.InputDigit('8'))
+	require.Equal(t, "1230 49 201 23456789", f.InputDigit('9'))
+	// Exceeds DE's 11-digit maximum format length; reverts to unformatted input and raw
+	// index.
+	require.Equal(t, "123049201234567890", f.InputDigit('0'))
+	require.Equal(t, 14, f.GetRememberedPosition())
+}
