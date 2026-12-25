@@ -22,8 +22,19 @@ func TestGetNameForNumber(t *testing.T) {
 		{num: "+593992218722", lang: "en", expected: "Claro"},
 		// no carrier data for the number
 		{num: "+201987654321", lang: "en", expected: ""},
-		// no data for the requested language (and no English fallback)
 		{num: "+201987654321", lang: "notFound", expected: ""},
+		// no data in the requested language, falls back to English
+		{num: "+8613702032331", lang: "de", expected: "China Mobile"},
+		{num: "+61491570156", lang: "ru", expected: "Telstra"},
+		{num: "+61491570156", lang: "notFound", expected: "Telstra"},
+		// but not for Chinese, Japanese and Korean
+		{num: "+61491570156", lang: "zh", expected: ""},
+		{num: "+61491570156", lang: "ja", expected: ""},
+		{num: "+61491570156", lang: "ko-KR", expected: ""},
+		// language tags
+		{num: "+8613702032331", lang: "zh-CN", expected: "中国移动"},
+		{num: "+8613702032331", lang: "zh-Hant", expected: "中國移動"},
+		{num: "+8613702032331", lang: "zh-TW", expected: "中國移動"},
 	}
 	for _, test := range tests {
 		number, err := phonenumbers.Parse(test.num, "ZZ")

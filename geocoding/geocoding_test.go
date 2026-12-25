@@ -22,6 +22,14 @@ func TestGetDescriptionForNumber(t *testing.T) {
 		{num: "+16193165996", lang: "en", expected: "California"},
 		{num: "+12067799191", lang: "en", expected: "Washington State"},
 		{num: "+447825602614", lang: "en", expected: "United Kingdom"},
+		// no area in the requested language, falls back to English
+		{num: "+16502530000", lang: "de", expected: "Mountain View, CA"},
+		{num: "+16502530000", lang: "it", expected: "Mountain View, CA"},
+		// but not for Chinese, Japanese and Korean, which get the country name
+		{num: "+16502530000", lang: "ko", expected: "미국"},
+		// language tags
+		{num: "+4312345678", lang: "de-AT", expected: "Wien"},
+		{num: "+551155256325", lang: "pt-BR", expected: "São Paulo - SP"},
 	}
 	for _, test := range tests {
 		number, err := phonenumbers.Parse(test.num, "ZZ")
